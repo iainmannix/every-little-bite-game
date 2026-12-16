@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9ebe3">
+  <title>Every Little Bite - Iain Mannix</title>
+  <script>document.documentElement.classList.add("ink-game"); document.documentElement.classList.toggle("eyepod-embed", new URLSearchParams(location.search).get("embed") === "eyepod");</script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="game-page">
+    <header class="masthead">
+      <a class="home-link" href="https://iainmannix.com/" aria-label="Iain Mannix homepage">← IAINMANNIX.COM</a>
+      <h1>EVERY LITTLE <span>BITE</span></h1>
+      <p class="subtitle">Collect apples. Grow longer. Keep playing.</p>
+    </header>
+
+    <section class="game-shell" aria-label="Every Little Bite snake game">
+      <div class="arena" id="arena">
+        <canvas id="game" tabindex="0" aria-label="Snake game. Use arrows, WASD or swipe to steer the worm; all edges connect."></canvas>
+        <div class="status-row" data-corner="tl" aria-label="Current score">
+          <div class="stat"><small>SCORE</small><strong id="score">0000</strong><span class="rewind-ready" id="rewind-ready" role="img" aria-label="Rewind ready" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 12 7.1 C 10.5 6.0 8.7 5.75 7.15 6.2 C 4.1 7.15 2.7 9.8 2.95 13.4 C 3.25 17.4 5.85 20.9 9.2 20.7 C 10.35 20.64 11.05 20.05 12 20.05 C 12.95 20.05 13.65 20.64 14.8 20.7 C 18.15 20.9 20.75 17.4 21.05 13.4 C 21.3 9.8 19.9 7.15 16.85 6.2 C 15.3 5.75 13.5 6.0 12 7.1 Z"/><path d="M 12 7.1 C 11.8 5.7 11.15 4.1 10.2 3.05"/><path d="m 11.7 10.2 -2.7 2.3 2.7 2.3 m 3.5 -4.6 -2.7 2.3 2.7 2.3"/></svg></span></div>
+        </div>
+        <p class="sr-only" id="status" role="status" aria-live="polite">USE ARROWS, WASD OR SWIPE TO MOVE</p>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <div class="menu-game-title" aria-label="Every Little Bite"><span class="title-line">EVERY</span><span class="title-line title-little">LITTLE</span><span class="title-line">BITE</span></div>
+            <img class="worm-art" src="./assets/every-little-step-worms-together-ink.webp" width="480" height="275" alt="">
+            <div class="menu-actions">
+              <button type="button" data-action="start">START</button>
+              <button type="button" data-action="rules">GUIDE</button>
+            </div>
+            <small class="art-credit">ART BY <a href="https://x.com/Cordial_Lump" target="_blank" rel="noopener noreferrer">CORDIAL</a></small>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
