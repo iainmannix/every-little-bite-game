@@ -12,7 +12,7 @@
   <main class="game-page">
     <header class="masthead">
       <a class="home-link" href="https://iainmannix.com/" aria-label="Iain Mannix homepage">← IAINMANNIX.COM</a>
-      <h1>EVERY LITTLE <span>BITE</span></h1>
+      <h1>EVERY LITTLE BITE</h1>
       <p class="subtitle">Collect apples. Grow longer. Keep playing.</p>
     </header>
 
@@ -20,13 +20,13 @@
       <div class="arena" id="arena">
         <canvas id="game" tabindex="0" aria-label="Snake game. Use arrows, WASD or swipe to steer the worm; all edges connect."></canvas>
         <div class="status-row" data-corner="tl" aria-label="Current score">
-          <div class="stat"><small>SCORE</small><strong id="score">0000</strong><span class="rewind-ready" id="rewind-ready" role="img" aria-label="Rewind ready" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 12 7.1 C 10.5 6.0 8.7 5.75 7.15 6.2 C 4.1 7.15 2.7 9.8 2.95 13.4 C 3.25 17.4 5.85 20.9 9.2 20.7 C 10.35 20.64 11.05 20.05 12 20.05 C 12.95 20.05 13.65 20.64 14.8 20.7 C 18.15 20.9 20.75 17.4 21.05 13.4 C 21.3 9.8 19.9 7.15 16.85 6.2 C 15.3 5.75 13.5 6.0 12 7.1 Z"/><path d="M 12 7.1 C 11.8 5.7 11.15 4.1 10.2 3.05"/><path d="m 11.7 10.2 -2.7 2.3 2.7 2.3 m 3.5 -4.6 -2.7 2.3 2.7 2.3"/></svg></span></div>
+          <div class="stat"><small>SCORE</small><strong id="score">0000</strong><span class="rewind-ready" id="rewind-ready" role="img" aria-label="Rewind ready" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M8 2H10V3H11V4H12V5H13V6H14V5H17V9H20V12H22V15H21V17H20V18H19V19H18V20H17V21H14V20H10V21H7V20H6V19H5V18H4V17H3V15H2V10H3V8H4V7H5V6H6V5H10V6H11V5H10V4H9V3H8ZM7 7H6V8H5V10H4V15H5V17H6V18H7V19H11V18H13V19H17V18H18V17H19V15H20V14H19V13H17V12H18V10H16V9H15V7H13V8H10V7ZM10 9H11V15H10V14H9V13H8V11H9V10H10ZM14 9H15V15H14V14H13V13H12V11H13V10H14Z"/></svg></span></div>
         </div>
         <p class="sr-only" id="status" role="status" aria-live="polite">USE ARROWS, WASD OR SWIPE TO MOVE</p>
-        <div class="overlay" id="overlay">
+        <div class="overlay" id="overlay" data-mode="ready">
           <div class="overlay-card">
             <div class="menu-game-title" aria-label="Every Little Bite"><span class="title-line">EVERY</span><span class="title-line title-little">LITTLE</span><span class="title-line">BITE</span></div>
-            <img class="worm-art" src="./assets/every-little-step-worms-together-ink.webp" width="480" height="275" alt="">
+            <img class="worm-art" src="./assets/every-little-step-worms-together-ink.webp" width="480" height="270" alt="">
             <div class="menu-actions">
               <button type="button" data-action="start">START</button>
               <button type="button" data-action="rules">GUIDE</button>
