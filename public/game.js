@@ -30,15 +30,12 @@ const overlay = document.querySelector("#overlay");
 const scoreLabel = document.querySelector("#score");
 const rewindReady = document.querySelector("#rewind-ready");
 const statusLabel = document.querySelector("#status");
-const theme = getComputedStyle(document.documentElement);
-const COLORS = Object.freeze({
-  primary: theme.getPropertyValue("--primary").trim(),
-  secondary: theme.getPropertyValue("--secondary").trim(),
-  accent: theme.getPropertyValue("--accent").trim(),
-});
+const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
 
 const ART = {
   apple: "./assets/approved-apples-atlas-ink.webp",
+  slow: "./slow.svg",
+  second: "./rewind.svg",
   stickers: [
     "./assets/sticker-cordial-ink.webp",
     "./assets/sticker-betilla-ink.webp",
@@ -309,26 +306,26 @@ function showOverlay() {
   }
   overlay.hidden = false;
   overlay.dataset.mode = game.mode;
-  const wormSource = "./assets/every-little-step-worms-together-ink.webp";
-  const artwork = '<img class="worm-art" src="' + wormSource + '" width="480" height="275" alt="">';
-  const title = '<div class="menu-game-title" aria-label="Every Little Bite"><span class="title-line">EVERY</span><span class="title-line title-little">LITTLE</span><span class="title-line">BITE</span></div>';
+  const title = '<div class="menu-game-title' + (game.mode === "rules" ? " guide-title" : "") + '" aria-label="Every Little Bite"><span class="title-line">EVERY</span><span class="title-line title-little">LITTLE</span><span class="title-line">BITE</span></div>';
   const button = (action, label) => '<button type="button" data-action="' + action + '">' + label + '</button>';
   const actions = (...items) => '<div class="menu-actions">' + items.join("") + '</div>';
-  const startScreen = title + artwork + actions(button("start", "START"), button("rules", "GUIDE")) +
-    '<small class="art-credit">ART BY <a href="https://x.com/Cordial_Lump" target="_blank" rel="noopener noreferrer">CORDIAL</a></small>';
   let content;
   if (game.mode === "ready") {
-    content = startScreen;
+    const artwork = '<img class="worm-art" src="./assets/every-little-step-worms-together-ink.webp" width="480" height="270" alt="">';
+    content = title + artwork + actions(button("start", "START"), button("rules", "GUIDE")) +
+      '<small class="art-credit">ART BY <a href="https://x.com/Cordial_Lump" target="_blank" rel="noopener noreferrer">CORDIAL</a></small>';
   } else if (game.mode === "rules") {
-    content = startScreen + '<div class="guide-popup" role="dialog" aria-modal="true" aria-label="Game guide">' +
+    content = '<div class="guide-popup" role="dialog" aria-modal="true" aria-label="Game guide">' +
       '<div class="guide-panel">' +
-      '<button class="guide-close" type="button" data-action="close-guide" aria-label="Close guide" title="Close guide">×</button>' +
+      '<button class="guide-close" type="button" data-action="close-guide" aria-label="Close guide" title="Close guide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M5 5H7V6H8V7H9V8H10V9H11V10H13V9H14V8H15V7H16V6H17V5H19V7H18V8H17V9H16V10H15V11H14V13H15V14H16V15H17V16H18V17H19V19H17V18H16V17H15V16H14V15H13V14H11V15H10V16H9V17H8V18H7V19H5V17H6V16H7V15H8V14H9V13H10V11H9V10H8V9H7V8H6V7H5Z"/></svg></button>' +
       '<div class="guide-content">' +
-      '<div class="menu-game-title guide-title" aria-label="Every Little Bite"><span class="title-line">EVERY</span><span class="title-line title-little">LITTLE</span><span class="title-line">BITE</span></div>' +
+      title +
       '<div class="guide-copy" aria-label="How to play Every Little Bite">' +
       '<p>Collect apples to grow.</p>' +
       '<p>Avoid running into your own body.</p>' +
+      '<img src="' + ART.slow + '" alt="Clock">' +
       '<p>Blue apples slow your worm.</p>' +
+      '<img src="' + ART.second + '" alt="Rewind">' +
       '<p>Green apples save you from your next collision.</p>' +
       '</div></div></div></div>';
   } else if (game.mode === "paused") {
@@ -338,12 +335,8 @@ function showOverlay() {
       .map(src => '<img src="' + src + '" alt="">').join("");
     content = title + '<div class="result-worms" aria-hidden="true">' + resultArt + '</div>' + actions(button("start", "TRY AGAIN"), button("exit", "EXIT"));
   }
-  overlay.firstElementChild.className = "overlay-card";
   overlay.firstElementChild.innerHTML = content;
-  if (game.mode === "rules") {
-    overlay.querySelectorAll(".overlay-card > .menu-actions button").forEach(button => { button.tabIndex = -1; });
-    overlay.querySelector(".guide-close")?.focus({ preventScroll: true });
-  }
+  if (game.mode === "rules") overlay.querySelector(".guide-close")?.focus({ preventScroll: true });
   if (launcherOrigin) selectMenuButton(menuButtons()[0]);
 }
 function chooseBoard() {
@@ -474,7 +467,6 @@ function pauseGame(byMenu = false) {
   showOverlay();
 }
 
-// Clear the last frame before showing the translucent menu.
 function exitToStart() {
   if (game.mode !== "paused" && game.mode !== "over" && game.mode !== "won") return;
   if (returnToLauncher()) return;
@@ -613,7 +605,7 @@ function resizeCanvas() {
   canvas.width = nextWidth;
   canvas.height = nextHeight;
   context.setTransform(scale, 0, 0, scale, 0, 0);
-  context.imageSmoothingEnabled = true;
+  context.imageSmoothingEnabled = false;
   draw();
 }
 
@@ -621,64 +613,15 @@ const APPLE_SPRITE_W = 80;
 const APPLE_SPRITE_H = 87;
 const APPLE_SPRITE_X = { normal: 0, slow: 80, second: 160 };
 
-// Canvas sprites are cached once, then scaled with nearest-neighbor sampling.
-function makeBonusSymbol(kind) {
-  const sprite = document.createElement("canvas");
-  sprite.width = sprite.height = 40;
-  const pen = sprite.getContext("2d");
-  pen.lineWidth = 3.3;
-  pen.lineCap = "round";
-  pen.lineJoin = "round";
-  pen.strokeStyle = COLORS.primary;
-  pen.fillStyle = COLORS.primary;
-  if (kind === "slow") {
-    // Clock inside a counter-clockwise circular arrow.
-    pen.beginPath();
-    pen.arc(20, 20, 14, -2.22, 2.42);
-    pen.stroke();
-    pen.beginPath();
-    pen.moveTo(5.8, 25);
-    pen.lineTo(3.1, 18.6);
-    pen.moveTo(5.8, 25);
-    pen.lineTo(11.9, 21.4);
-    pen.moveTo(20, 11);
-    pen.lineTo(20, 20);
-    pen.lineTo(26.7, 26);
-    pen.stroke();
-  } else {
-    // Two left-facing triangles within the same circular outline.
-    pen.beginPath();
-    pen.arc(20, 20, 15, 0, Math.PI * 2);
-    pen.stroke();
-    pen.beginPath();
-    pen.moveTo(19, 11);
-    pen.lineTo(9, 20);
-    pen.lineTo(19, 29);
-    pen.closePath();
-    pen.moveTo(30, 11);
-    pen.lineTo(20, 20);
-    pen.lineTo(30, 29);
-    pen.closePath();
-    pen.stroke();
-  }
-  return sprite;
-}
-const bonusSymbols = {
-  slow: makeBonusSymbol("slow"),
-  second: makeBonusSymbol("second"),
-};
 function drawFloatingBonusSymbol(kind, cx, cy, appleSize, now) {
-  const sprite = bonusSymbols[kind];
-  if (!sprite) return;
+  const sprite = images[kind][0];
+  if (!sprite.complete || !sprite.naturalWidth) return;
   const symbolSize = appleSize * .50;
   const bob = Math.sin(now / 500) * Math.min(3, appleSize * .075);
   // Positioned entirely above the apple, not attached to its rotation.
   const x = Math.round(cx - symbolSize / 2);
   const y = Math.round(cy - appleSize * .5 - symbolSize * 1.06 + bob);
-  context.save();
-  context.imageSmoothingEnabled = false;
   context.drawImage(sprite, x, y, Math.round(symbolSize), Math.round(symbolSize));
-  context.restore();
 }
 
 function drawApple(cellWidth, cellHeight, item = game.apple, now = performance.now()) {
@@ -698,13 +641,10 @@ function drawApple(cellWidth, cellHeight, item = game.apple, now = performance.n
   const apple = images.apple[0];
   if (apple.complete && apple.naturalWidth) {
     const spriteX = APPLE_SPRITE_X[item.kind || "normal"];
-    const smoothing = context.imageSmoothingEnabled;
-    context.imageSmoothingEnabled = false;
     context.drawImage(apple, spriteX, 0, APPLE_SPRITE_W, APPLE_SPRITE_H,
       -size / 2, -size / 2, size, size);
-    context.imageSmoothingEnabled = smoothing;
   } else {
-    context.fillStyle = COLORS.accent;
+    context.fillStyle = accent;
     context.beginPath();
     context.arc(0, 0, size * .39, 0, Math.PI * 2);
     context.fill();
@@ -783,8 +723,6 @@ function draw(now = performance.now(), snap = false) {
   // Interpolate rendering only; grid-based movement, collisions and scoring remain exact.
   const progress = snap ? 1 : Math.max(0, Math.min(1, (now - game.moveStartedAt) / game.moveDurationMs));
   const size = Math.min(cw, ch) * 1.01;
-  const pixelated = context.imageSmoothingEnabled;
-  context.imageSmoothingEnabled = false;
   const selectedShades = wormSprites[game.wormPalette];
   for (let index = game.snake.length - 1; index >= 0; index--) {
     const part = game.snake[index];
@@ -817,7 +755,6 @@ function draw(now = performance.now(), snap = false) {
       }
     }
   }
-  context.imageSmoothingEnabled = pixelated;
 }
 
 function closeGuide() {
@@ -871,7 +808,7 @@ window.addEventListener("keydown", event => {
       event.preventDefault();
       returnToLauncher();
     }
-  } else if (event.key === "Enter" && game.mode === "ready") {
+  } else if (event.key === "Enter" && game.mode === "ready" && !event.target.closest("button, a")) {
     startGame();
   }
 });
@@ -966,7 +903,7 @@ if (launcherOrigin) {
     ...Object.values(images).flat(),
     ...document.querySelectorAll(".worm-art"),
   ].map(img => img.decode().catch(() => undefined));
-  Promise.allSettled(readyArt).then(() => {
+  Promise.allSettled([...readyArt, document.fonts?.ready]).then(() => {
     window.parent.postMessage({ type: "eyepod:ready" }, launcherOrigin);
   });
 }
