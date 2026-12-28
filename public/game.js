@@ -776,6 +776,10 @@ overlay.addEventListener("click", event => {
     closeGuide();
   } else if (action === "resume") resumeGame();
   else if (action === "exit") exitToStart();
+  else if (launcherOrigin && event.target.closest(".art-credit a")) {
+    event.preventDefault();
+    window.parent.postMessage({ type: "eyepod:artist" }, launcherOrigin);
+  }
 });
 
 document.querySelectorAll("[data-direction]").forEach(button => {
@@ -813,9 +817,11 @@ window.addEventListener("keydown", event => {
   }
 });
 
+const menuItemSelector = "button[data-action]:not(:disabled), .art-credit a";
+
 function menuButtons() {
   const scope = game.mode === "rules" ? overlay.querySelector(".guide-popup") : overlay;
-  return [...(scope?.querySelectorAll("button[data-action]:not(:disabled)") || [])];
+  return [...(scope?.querySelectorAll(menuItemSelector) || [])];
 }
 
 function selectMenuButton(button) {
@@ -844,7 +850,7 @@ function handleEyePodMenuInput(direction, select = false) {
 }
 if (launcherOrigin) {
   const trackMenuSelection = event => {
-    const button = event.target.closest("button[data-action]");
+    const button = event.target.closest(menuItemSelector);
     if (!overlay.hidden && menuButtons().includes(button)) selectMenuButton(button);
   };
   overlay.addEventListener("focusin", trackMenuSelection);

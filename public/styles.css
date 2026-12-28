@@ -137,6 +137,8 @@ canvas {
   font-size: clamp(10px, 3.7cqmin, 18px);
 }
 
+.art-credit a { padding: .12em .2em; text-decoration: none; }
+
 .menu-actions { gap: clamp(3px, 1cqh, 8px); }
 .menu-actions button {
   width: min(56cqw, 220px);
@@ -188,6 +190,7 @@ canvas {
 }
 
 .guide-close svg { display: block; width: 100%; }
+.art-credit a.is-eyepod-selected,
 .menu-actions button.is-eyepod-selected,
 :root:not(.eyepod-embed) .menu-actions button:is(:hover, :focus-visible) {
   background: var(--primary);
