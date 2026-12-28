@@ -24,12 +24,13 @@ export function harness(embedded = false, decode = () => Promise.resolve()) {
       get() { return this.content; },
       set(content) {
         this.content = content;
-        buttons = [...content.matchAll(/data-action="([^"]+)"/g)].map(([, action]) => {
+        buttons = [...content.matchAll(/data-action="([^"]+)"|<a href=/g)].map(([, action = "artist"]) => {
           const classes = new Set();
           const button = {
             dataset: { action }, classList: classes,
-            focus() {}, closest() { return this; },
-            click() { overlayListeners.click({ target: this }); },
+            focus() {},
+            closest(selector) { return selector === ".art-credit a" && action !== "artist" ? null : this; },
+            click() { overlayListeners.click({ target: this, preventDefault() {} }); },
           };
           classes.remove = classes.delete.bind(classes);
           return button;
@@ -37,7 +38,8 @@ export function harness(embedded = false, decode = () => Promise.resolve()) {
       },
     });
     dom.overlay.addEventListener = (type, listener) => { overlayListeners[type] = listener; };
-    dom.overlay.querySelectorAll = () => buttons.filter(button => button.dataset.action !== "close-guide");
+    dom.overlay.querySelectorAll = selector => buttons.filter(({ dataset }) =>
+      dataset.action === "artist" ? selector.includes(".art-credit a") : dataset.action !== "close-guide");
     dom.overlay.querySelector = selector => selector === ".guide-popup"
       ? { querySelectorAll: () => buttons.filter(button => button.dataset.action === "close-guide") }
       : buttons.find(button => selector === ".guide-close" ? button.dataset.action === "close-guide"
