@@ -72,7 +72,6 @@ const game = {
   cols: 24,
   rows: 18,
   snake: [],
-  wormPalette: 0,
   direction: DIRECTIONS.right,
   queuedDirection: DIRECTIONS.right,
   apple: null,
@@ -288,14 +287,19 @@ function positionScore() {
   floatingScore.dataset.corner = scoreCorner;
 }
 
-function updateHud() {
-  scoreLabel.textContent = pad(game.score);
+function updateHud(message) {
+  const score = pad(game.score);
+  if (scoreLabel.textContent !== score) scoreLabel.textContent = score;
   rewindReady.hidden = game.mode !== "running" || !game.secondChance;
   positionScore();
-  if (game.mode === "running" && game.secondChance) statusLabel.textContent = "SECOND CHANCE READY";
-  else if (game.mode === "running" && game.slowSteps > 0) statusLabel.textContent = "LITTLE STEPS · " + game.slowSteps;
+  if (game.mode === "running") {
+    if (game.secondChance) message = "SECOND CHANCE READY";
+    else if (game.slowSteps > 0) message = "LITTLE STEPS · " + game.slowSteps;
+  }
+  if (message && statusLabel.textContent !== message) statusLabel.textContent = message;
 }
 
+const readyMenu = overlay.firstElementChild.innerHTML;
 let rulesReturnMode = "ready";
 let selectedMenuButton = null;
 function showOverlay() {
@@ -311,9 +315,7 @@ function showOverlay() {
   const actions = (...items) => '<div class="menu-actions">' + items.join("") + '</div>';
   let content;
   if (game.mode === "ready") {
-    const artwork = '<img class="worm-art" src="./assets/every-little-step-worms-together-ink.webp" width="480" height="270" alt="">';
-    content = title + artwork + actions(button("start", "START"), button("rules", "GUIDE")) +
-      '<small class="art-credit">ART BY <a href="https://x.com/Cordial_Lump" target="_blank" rel="noopener noreferrer">CORDIAL</a></small>';
+    content = readyMenu;
   } else if (game.mode === "rules") {
     content = '<div class="guide-popup" role="dialog" aria-modal="true" aria-label="Game guide">' +
       '<div class="guide-panel">' +
@@ -396,17 +398,7 @@ function chooseApple() {
   }
 }
 
-function startGame() {
-  scoreCorner = "tl";
-  clearTimeout(timer);
-  chooseBoard();
-  game.wormPalette = 0; // One native ink worm palette for every run.
-  const x = Math.floor(game.cols * .38);
-  const y = Math.floor(game.rows * .5);
-  game.snake = Array.from({ length: 4 }, (_, index) => ({ x: x - index, y }));
-  game.direction = DIRECTIONS.right;
-  game.queuedDirection = DIRECTIONS.right;
-  game.mode = "running";
+function resetRound() {
   game.score = 0;
   game.bites = 0;
   game.secondChance = false;
@@ -420,14 +412,27 @@ function startGame() {
   game.elapsedMs = 0;
   game.slowSteps = 0;
   game.tick = 0;
+  pointerStart = null;
+}
+
+function startGame() {
+  scoreCorner = "tl";
+  clearTimeout(timer);
+  chooseBoard();
+  const x = Math.floor(game.cols * .38);
+  const y = Math.floor(game.rows * .5);
+  game.snake = Array.from({ length: 4 }, (_, index) => ({ x: x - index, y }));
+  game.direction = DIRECTIONS.right;
+  game.queuedDirection = DIRECTIONS.right;
+  game.mode = "running";
+  resetRound();
   game.previousSnake = game.snake.map(part => ({ ...part }));
   game.moveStartedAt = performance.now();
   game.moveDurationMs = tickDuration();
   chooseApple();
   recordCheckpoint();
-  updateHud();
+  updateHud("FIND YOUR FIRST APPLE");
   showOverlay();
-  statusLabel.textContent = "FIND YOUR FIRST APPLE";
   resizeCanvas();
   canvas.focus({ preventScroll: true });
   startRendering();
@@ -439,13 +444,7 @@ function finish(mode) {
   timer = null;
   stopRendering();
   game.mode = mode;
-  if (game.score > best) {
-    best = game.score;
-    try { localStorage.setItem(BEST_KEY, String(best)); }
-    catch { /* Storage may be disabled. */ }
-  }
-  updateHud();
-  statusLabel.textContent = mode === "won" ? "YOU FILLED THE WHOLE FIELD!" : "ONE MORE TRY?";
+  updateHud(mode === "won" ? "YOU FILLED THE WHOLE FIELD!" : "ONE MORE TRY?");
   showOverlay();
   draw(performance.now(), true);
 }
@@ -462,8 +461,7 @@ function pauseGame(byMenu = false) {
   stopRendering();
   game.mode = "paused";
   game.pausedByMenu = byMenu;
-  statusLabel.textContent = "PAUSED";
-  updateHud();
+  updateHud("PAUSED");
   showOverlay();
 }
 
@@ -477,31 +475,17 @@ function exitToStart() {
   game.snake = [];
   game.previousSnake = [];
   game.apple = null;
-  game.score = 0;
-  game.bites = 0;
-  game.secondChance = false;
-  game.secondChanceBonusId = null;
-  game.powerApple = null;
-  game.bonusSequence = 0;
-  game.nextBonusBite = 0;
-  game.spentRewindIds.clear();
-  game.history = [];
-  game.rewind = null;
-  game.elapsedMs = 0;
-  game.slowSteps = 0;
-  pointerStart = null;
+  resetRound();
   rulesReturnMode = "ready";
   context.clearRect(0, 0, game.canvasWidth, game.canvasHeight);
-  statusLabel.textContent = "USE ARROWS, WASD OR SWIPE TO MOVE";
-  updateHud();
+  updateHud("USE ARROWS, WASD OR SWIPE TO MOVE");
   showOverlay();
 }
 
 function resumeGame() {
   if (game.mode !== "paused") return;
   game.mode = "running";
-  statusLabel.textContent = "BACK TO BITING";
-  updateHud();
+  updateHud("BACK TO BITING");
   showOverlay();
   canvas.focus({ preventScroll: true });
   game.moveStartedAt = performance.now() - game.moveDurationMs;
@@ -533,9 +517,8 @@ function step() {
   };
   const appleEaten = !!game.apple && next.x === game.apple.x && next.y === game.apple.y;
   const bonusEaten = !!game.powerApple && next.x === game.powerApple.x && next.y === game.powerApple.y;
-  const grows = appleEaten;
   // Moving into the cell just vacated by the tail is legal, unless we are growing.
-  const body = grows ? game.snake : game.snake.slice(0, -1);
+  const body = appleEaten ? game.snake : game.snake.slice(0, -1);
   const hitsBody = body.some(part => part.x === next.x && part.y === next.y);
   if (hitsBody) {
     // Only the collected green apple grants a one-use recovery.
@@ -546,37 +529,39 @@ function step() {
   game.snake.unshift(next);
   game.moveStartedAt = performance.now();
   game.tick += 1;
-  if (game.slowSteps > 0) game.slowSteps -= 1;
-  if (appleEaten || bonusEaten) {
-    if (bonusEaten) {
-      // Leave two ordinary apples between collected bonuses.
-      game.nextBonusBite = game.bites + 3;
-      if (game.powerApple.kind === "second") {
-        game.secondChance = true;
-        game.secondChanceBonusId = game.powerApple.id;
-      }
-      if (game.powerApple.kind === "slow") game.slowSteps = 30;
-    }
-    // Choosing one apple forfeits the other. Bonus apples grant no points or growth.
-    game.powerApple = null;
-    if (appleEaten) {
+  let message;
+  if (game.slowSteps > 0) {
+    game.slowSteps -= 1;
+    if (game.slowSteps === 0) message = "BACK TO NORMAL SPEED";
+  }
+  if (appleEaten) {
     game.score += 10;
     game.bites += 1;
-    statusLabel.textContent = game.bites + (game.bites === 1 ? " APPLE" : " APPLES") + " COLLECTED";
+    message = game.bites + (game.bites === 1 ? " APPLE" : " APPLES") + " COLLECTED";
     if (game.score > best) {
       best = game.score;
       try { localStorage.setItem(BEST_KEY, String(best)); }
       catch { /* Storage may be disabled. */ }
     }
-    }
-    chooseApple();
-    updateHud();
-    if (bonusEaten) game.snake.pop();
-  } else {
-    game.snake.pop();
   }
-  updateHud();
-  if (game.mode === "running") recordCheckpoint();
+  if (bonusEaten) {
+    // Leave two ordinary apples between bonuses.
+    game.nextBonusBite = game.bites + 3;
+    if (game.powerApple.kind === "second") {
+      game.secondChance = true;
+      game.secondChanceBonusId = game.powerApple.id;
+    } else {
+      game.slowSteps = 30;
+    }
+  }
+  if (appleEaten || bonusEaten) {
+    game.powerApple = null;
+    chooseApple();
+    if (game.mode === "won") return;
+  }
+  if (!appleEaten) game.snake.pop();
+  updateHud(message);
+  recordCheckpoint();
   draw(game.moveStartedAt);
 }
 
@@ -664,11 +649,10 @@ function drawApple(cellWidth, cellHeight, item = game.apple, now = performance.n
   if (item.kind) drawFloatingBonusSymbol(item.kind, cx, cy, size, now);
 }
 
-// A single plum/paper pixel-worm palette for every screen and entry point.
-const WORM_PALETTES = [{ name: "INK", shades: [
+const wormShades = [
   { edge: "#55283f", shadow: "#783d63", main: "#885476", light: "#ad8ca1", shine: "#e9ebe3" },
   { edge: "#783d63", shadow: "#9d7890", main: "#bca1b2", light: "#d0bdc9", shine: "#e9ebe3" },
-] }];
+];
 
 function makeSegmentSprite(colours) {
   const sprite = document.createElement("canvas");
@@ -696,7 +680,7 @@ function makeSegmentSprite(colours) {
   pen.fillRect(16, 8, 3, 2);
   return sprite;
 }
-const wormSprites = WORM_PALETTES.map(palette => palette.shades.map(makeSegmentSprite));
+const wormSprites = wormShades.map(makeSegmentSprite);
 
 function draw(now = performance.now(), snap = false) {
   if (!game.canvasWidth || !game.canvasHeight || !context) return;
@@ -723,7 +707,6 @@ function draw(now = performance.now(), snap = false) {
   // Interpolate rendering only; grid-based movement, collisions and scoring remain exact.
   const progress = snap ? 1 : Math.max(0, Math.min(1, (now - game.moveStartedAt) / game.moveDurationMs));
   const size = Math.min(cw, ch) * 1.01;
-  const selectedShades = wormSprites[game.wormPalette];
   for (let index = game.snake.length - 1; index >= 0; index--) {
     const part = game.snake[index];
     const old = game.previousSnake[index] || game.previousSnake[game.previousSnake.length - 1] || part;
@@ -735,7 +718,7 @@ function draw(now = performance.now(), snap = false) {
     const targetY = crossingY ? old.y + (part.y === 0 ? 1 : -1) : part.y;
     const cx = (old.x + (targetX - old.x) * progress + .5) * cw;
     const cy = (old.y + (targetY - old.y) * progress + .5) * ch;
-    const sprite = selectedShades[index % 2];
+    const sprite = wormSprites[index % 2];
     const offsetsX = crossingX ? [0, targetX >= game.cols ? -game.canvasWidth : game.canvasWidth] : [0];
     const offsetsY = crossingY ? [0, targetY >= game.rows ? -game.canvasHeight : game.canvasHeight] : [0];
     for (const ox of offsetsX) for (const oy of offsetsY) {
@@ -780,14 +763,6 @@ overlay.addEventListener("click", event => {
     event.preventDefault();
     window.parent.postMessage({ type: "eyepod:artist" }, launcherOrigin);
   }
-});
-
-document.querySelectorAll("[data-direction]").forEach(button => {
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    steer(button.dataset.direction);
-  });
-  button.addEventListener("click", () => steer(button.dataset.direction));
 });
 
 window.addEventListener("keydown", event => {
@@ -901,14 +876,14 @@ const resizeObserver = new ResizeObserver(() => {
 resizeObserver.observe(arena);
 chooseBoard();
 updateHud();
-showOverlay();
 resizeCanvas();
 
 if (launcherOrigin) {
+  selectMenuButton(menuButtons()[0]);
   const readyArt = [
     ...Object.values(images).flat(),
     ...document.querySelectorAll(".worm-art"),
-  ].map(img => img.decode().catch(() => undefined));
+  ].map(img => img.decode());
   Promise.allSettled([...readyArt, document.fonts?.ready]).then(() => {
     window.parent.postMessage({ type: "eyepod:ready" }, launcherOrigin);
   });

@@ -16,7 +16,7 @@ test("start screen keeps artist credit, ink colours and EyePod layout", () => {
   assert.match(css, /--primary:\s*#783d63/);
   assert.match(css, /--secondary:\s*#e9ebe3/);
   assert.match(css, /--accent:\s*#ab879e/);
-  assert.match(css, /--score-colour:\s*#783d63/);
+  assert.match(css, /\.status-row \{[^}]*color: var\(--primary\)/);
   assert.match(css, /\.eyepod-embed \.arena/);
   assert.doesNotMatch(gameSource, /setInterval\(/, "the app should not add continuous polling");
 });
@@ -65,6 +65,18 @@ test("blue apple slows movement; a fresh red apple still has a random original s
   assert.equal(run("game.powerApple"), null);
   assert.equal(run("game.apple.kind"), null, "collecting blue replaces the unused red apple");
   assert.ok(run("game.apple.sticker >= 0 && game.apple.sticker < ART.stickers.length"));
+});
+
+test("the slow countdown ends without replacing other game messages", () => {
+  const { run, dom } = harness(true);
+  run("startGame(); game.apple = {x:0, y:0}; game.slowSteps = 2; step()");
+  assert.equal(dom.status.textContent, "LITTLE STEPS · 1");
+  run("step()");
+  assert.equal(dom.status.textContent, "BACK TO NORMAL SPEED");
+  run("game.slowSteps = 1; game.secondChance = true; step()");
+  assert.equal(dom.status.textContent, "SECOND CHANCE READY");
+  run("pauseGame()");
+  assert.equal(dom.status.textContent, "PAUSED");
 });
 
 test("a collected bonus leaves two ordinary apples without another bonus", () => {

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const gameSource = readFileSync(new URL("../public/game.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
 export function harness(embedded = false, decode = () => Promise.resolve()) {
   const drawing = new Proxy({ imageSmoothingEnabled: true }, {
@@ -45,6 +46,7 @@ export function harness(embedded = false, decode = () => Promise.resolve()) {
       : buttons.find(button => selector === ".guide-close" ? button.dataset.action === "close-guide"
         : selector.includes('"' + button.dataset.action + '"'));
   }
+  dom.overlay.firstElementChild.innerHTML = html.match(/<div class="overlay-card">([\s\S]*?<\/small>)/)[1];
   const env = {
     URL, URLSearchParams, location,
     document: {

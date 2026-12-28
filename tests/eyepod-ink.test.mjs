@@ -71,5 +71,5 @@ test("Guide title is centered without X compensation, and close X has no box", (
   assert.match(css, /\.ink-game \.guide-content > \.guide-title \{[^}]*justify-self: center;[^}]*width: 100%;[^}]*padding: 0;/);
   assert.doesNotMatch(css, /padding: 0 clamp\(30px, 8cqw, 42px\)/);
   assert.doesNotMatch(css, /padding: 0 26px/);
-  assert.match(css, /background: transparent;\s*border: 0;\s*border-radius: 0;\s*color: #783d63;\s*box-shadow: none;\s*text-shadow: none;/);
+  assert.match(css, /background: transparent;\s*border: 0;\s*border-radius: 0;\s*color: var\(--primary\);\s*box-shadow: none;\s*text-shadow: none;/);
 });
