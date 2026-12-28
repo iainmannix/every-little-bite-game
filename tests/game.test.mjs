@@ -112,6 +112,11 @@ test("EyePod hardware navigates persistent menu selection and pauses through the
   assert.equal(run("game.mode"), "ready");
   assert.deepEqual(highlighted(), ["rules"]);
   hardware("direction", "down");
+  assert.deepEqual(highlighted(), ["artist"]);
+  hardware("select");
+  assert.equal(messages.at(-1), "eyepod:artist");
+  assert.equal(run("game.mode"), "ready");
+  hardware("direction", "down");
   assert.deepEqual(highlighted(), ["start"]);
   hardware("select");
   assert.equal(run("game.mode"), "running");
